@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "gerimod",
+  "version": "${version}",
+  "name": "GeriMod",
+  "description": "Ölünce eşyaları kaydeder ve /geri menüsünden geri almayı sağlar.",
+  "authors": ["Gelistirici"],
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.gerimod.GeriMod"
+    ]
+  },
+  "mixins": [
+    "gerimod.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
