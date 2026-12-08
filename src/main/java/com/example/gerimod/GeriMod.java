@@ -5,8 +5,6 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 
 public class GeriMod implements ModInitializer {
 
@@ -17,15 +15,7 @@ public class GeriMod implements ModInitializer {
                         .requires(source -> source.isExecutedByPlayer())
                         .executes(context -> {
                             ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
-                            DeathRecord record = DeathStorage.get(player.getUuid());
-                            if (record == null || record.claimed().get()) {
-                                player.sendMessage(
-                                        Text.literal("Geri alınabilecek bir ölüm kaydın yok.").formatted(Formatting.RED),
-                                        false
-                                );
-                                return 0;
-                            }
-                            DeathGuiManager.openSummaryMenu(player, record);
+                            DeathGuiManager.openDeathsMenu(player);
                             return Command.SINGLE_SUCCESS;
                         })
                 )
