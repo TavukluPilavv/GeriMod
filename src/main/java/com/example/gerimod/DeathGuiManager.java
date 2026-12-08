@@ -21,38 +21,57 @@ import java.util.List;
 import java.util.Locale;
 
 public final class DeathGuiManager {
-    private static final int HEAD_SLOT = 13;
     private static final int ARROW_SLOT = 53;
 
     private DeathGuiManager() {}
 
-    public static void openSummaryMenu(ServerPlayerEntity player, DeathRecord record) {
-        SimpleInventory inv = new SimpleInventory(27);
+    public static void openDeathsMenu(ServerPlayerEntity player) {
+        List<DeathRecord> records = DeathStorage.getAll(player.getUuid());
+        SimpleInventory inv = new SimpleInventory(54);
 
-        ItemStack head = new ItemStack(Items.PLAYER_HEAD);
-        head.set(DataComponentTypes.PROFILE, new ProfileComponent(player.getGameProfile()));
-        head.set(DataComponentTypes.CUSTOM_NAME,
-                Text.literal("Ölüm Kaydı: " + record.victimName()).formatted(Formatting.GOLD, Formatting.BOLD));
+        if (records.isEmpty()) {
+            ItemStack info = new ItemStack(Items.BARRIER);
+            info.set(DataComponentTypes.CUSTOM_NAME,
+                    Text.literal("Henüz ölüm kaydı yok").formatted(Formatting.RED, Formatting.BOLD));
+            info.set(DataComponentTypes.LORE, new LoreComponent(List.of(
+                    Text.literal("Öldüğünde kafaların burada listelenir.").formatted(Formatting.GRAY)
+            )));
+            inv.setStack(22, info);
+        } else {
+            int maxHeads = Math.min(records.size(), 54);
+            SimpleDateFormat fmt = new SimpleDateFormat("HH:mm:ss", Locale.ROOT);
+            for (int i = 0; i < maxHeads; i++) {
+                DeathRecord rec = records.get(i);
+                ItemStack head = new ItemStack(Items.PLAYER_HEAD);
+                head.set(DataComponentTypes.PROFILE, new ProfileComponent(player.getGameProfile()));
+                head.set(DataComponentTypes.CUSTOM_NAME,
+                        Text.literal("#" + rec.deathIndex() + " - " + rec.victimName())
+                                .formatted(Formatting.GOLD, Formatting.BOLD));
 
-        String timeStr = new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date(record.timestamp()));
-        head.set(DataComponentTypes.LORE, new LoreComponent(List.of(
-                Text.literal("Öldüren: " + record.killerName()).formatted(Formatting.RED),
-                Text.literal("Saat: " + timeStr).formatted(Formatting.GRAY),
-                Text.literal("Eşyaları açmak için SAĞ TIKLA").formatted(Formatting.YELLOW)
-        )));
-
-        inv.setStack(HEAD_SLOT, head);
+                String timeStr = fmt.format(new Date(rec.timestamp()));
+                head.set(DataComponentTypes.LORE, new LoreComponent(List.of(
+                        Text.literal("Öldüren: " + rec.killerName()).formatted(Formatting.RED),
+                        Text.literal("Saat: " + timeStr).formatted(Formatting.GRAY),
+                        Text.literal("Eşyaları görmek için SAĞ TIKLA").formatted(Formatting.YELLOW)
+                )));
+                inv.setStack(i, head);
+            }
+        }
 
         player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
                 (syncId, playerInv, p) -> new GenericContainerScreenHandler(
-                        ScreenHandlerType.GENERIC_9X3, syncId, playerInv, inv, 3) {
+                        ScreenHandlerType.GENERIC_9X6, syncId, playerInv, inv, 6) {
                     @Override
                     public void onSlotClick(int slotIndex, int button, SlotActionType actionType, PlayerEntity clicker) {
-                        if (slotIndex == HEAD_SLOT && actionType == SlotActionType.PICKUP && button == 1) {
-                            if (clicker instanceof ServerPlayerEntity sp && !record.claimed().get()) {
-                                openItemsMenu(sp, record);
-                            }
+                        if (!(clicker instanceof ServerPlayerEntity sp)) {
                             return;
+                        }
+                        if (records.isEmpty()) {
+                            return;
+                        }
+                        int maxHeads = Math.min(records.size(), 54);
+                        if (slotIndex >= 0 && slotIndex < maxHeads && actionType == SlotActionType.PICKUP && button == 1) {
+                            openItemsMenu(sp, records.get(slotIndex));
                         }
                     }
 
@@ -63,10 +82,10 @@ public final class DeathGuiManager {
 
                     @Override
                     public boolean canUse(PlayerEntity player) {
-                        return player.getUuid().equals(record.victimUuid());
+                        return true;
                     }
                 },
-                Text.literal("Ölüm Menüsü")
+                Text.literal("Ölüm Kayıtları")
         ));
     }
 
@@ -81,9 +100,10 @@ public final class DeathGuiManager {
 
         ItemStack arrow = new ItemStack(Items.ARROW);
         arrow.set(DataComponentTypes.CUSTOM_NAME,
-                Text.literal("Envanterini Geri Al").formatted(Formatting.GREEN, Formatting.BOLD));
+                Text.literal("Eşyayı geri ver").formatted(Formatting.GREEN, Formatting.BOLD));
         arrow.set(DataComponentTypes.LORE, new LoreComponent(List.of(
-                Text.literal("Tıklayınca tüm eşyaların envanterine gelir.").formatted(Formatting.GRAY)
+                Text.literal("Tıklayınca eşyalar envanterine gelir.").formatted(Formatting.GRAY),
+                Text.literal("Menüdeki eşyalar silinmez.").formatted(Formatting.AQUA)
         )));
         inv.setStack(ARROW_SLOT, arrow);
 
@@ -96,20 +116,14 @@ public final class DeathGuiManager {
                             return;
                         }
 
-                        if (slotIndex == ARROW_SLOT && actionType == SlotActionType.PICKUP) {
-                            if (record.claimed().compareAndSet(false, true)) {
-                                DeathStorage.remove(sp.getUuid());
-                                for (ItemStack stack : record.items()) {
-                                    ItemStack copy = stack.copy();
-                                    if (!sp.getInventory().insertStack(copy)) {
-                                        sp.dropItem(copy, false);
-                                    }
+                        if (slotIndex == ARROW_SLOT) {
+                            for (ItemStack stack : record.items()) {
+                                ItemStack copy = stack.copy();
+                                if (!sp.getInventory().insertStack(copy)) {
+                                    sp.dropItem(copy, false);
                                 }
-                                sp.closeHandledScreen();
-                                sp.sendMessage(Text.literal("Eşyaların geri verildi.").formatted(Formatting.GREEN), false);
-                            } else {
-                                sp.closeHandledScreen();
                             }
+                            sp.sendMessage(Text.literal("Eşyaların geri verildi.").formatted(Formatting.GREEN), false);
                         }
                     }
 
@@ -120,10 +134,10 @@ public final class DeathGuiManager {
 
                     @Override
                     public boolean canUse(PlayerEntity player) {
-                        return player.getUuid().equals(record.victimUuid()) && !record.claimed().get();
+                        return true;
                     }
                 },
-                Text.literal("Ölen Eşyalar")
+                Text.literal("Ölüm #" + record.deathIndex() + " Eşyaları")
         ));
     }
 }
