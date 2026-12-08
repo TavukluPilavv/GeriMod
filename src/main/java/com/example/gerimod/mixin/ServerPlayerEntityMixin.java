@@ -83,4 +83,3 @@ public abstract class ServerPlayerEntityMixin {
         return source.getType().msgId();
     }
 }
-
