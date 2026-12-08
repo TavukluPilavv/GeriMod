@@ -3,8 +3,7 @@
   "id": "gerimod",
   "version": "${version}",
   "name": "GeriMod",
-  "description": "Ölünce eşyaları kaydeder ve /geri menüsünden geri almayı sağlar.",
-  "authors": ["Gelistirici"],
+  "description": "Ölüm kayıtlarını menüden listeleyen ve eşyaları geri veren Fabric modu.",
   "environment": "*",
   "entrypoints": {
     "main": [
@@ -15,7 +14,7 @@
     "gerimod.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.16.9",
+    "fabricloader": ">=0.19.2",
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*"
