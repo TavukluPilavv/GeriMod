@@ -13,4 +13,3 @@ public record DeathRecord(
         long timestamp,
         List<ItemStack> items
 ) {}
-
