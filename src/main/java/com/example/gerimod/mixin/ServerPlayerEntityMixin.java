@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 @Mixin(ServerPlayerEntity.class)
 public abstract class ServerPlayerEntityMixin {
@@ -48,17 +47,18 @@ public abstract class ServerPlayerEntityMixin {
             return;
         }
 
+        int index = DeathStorage.nextIndex(player.getUuid());
         String killerName = gerimod$resolveKillerName(player, damageSource);
         DeathRecord record = new DeathRecord(
+                index,
                 player.getUuid(),
                 player.getName().getString(),
                 killerName,
                 System.currentTimeMillis(),
-                snapshot,
-                new AtomicBoolean(false)
+                snapshot
         );
 
-        DeathStorage.put(player.getUuid(), record);
+        DeathStorage.add(player.getUuid(), record);
         gerimod$savedOnThisDeath = true;
     }
 
@@ -83,3 +83,4 @@ public abstract class ServerPlayerEntityMixin {
         return source.getType().msgId();
     }
 }
+
